@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 互動會員卡</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at center, #2d3748, #11141a);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  /* 容器提供 3D 透視視角 */
+  .card-container {
+    perspective: 1200px;
+    width: 400px;
+    height: 250px;
+    cursor: pointer;
+  }
+
+  /* 內部包裹層，處理旋轉與 3D 空間保留 */
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    /* 增加一點果凍回彈感 (cubic-bezier) 使翻轉更生動 */
+    transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transform-style: preserve-3d;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  }
+
+  /* 滑鼠懸停時觸發水平方向翻面 (Y軸旋轉 180 度) */
+  .card-container:hover .card-inner {
+    transform: rotateY(180deg);
+  }
+
+  /* 卡片的正反面共用樣式 */
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    /* 隱藏背對著螢幕的元素 */
+    backface-visibility: hidden;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  /* 卡片正面 */
+  .card-front {
+    background-color: #000;
+  }
+
+  /* 卡片背面：預先旋轉 180 度，這樣翻轉後就會面向我們 */
+  .card-back {
+    transform: rotateY(180deg);
+    background-color: #1a1a1a;
+  }
+
+  /* 長方形紅色線條框框的動畫設定 */
+  .red-frame {
+    stroke: #ff3333;
+    stroke-width: 3;
+    fill: none;
+    /* 設定虛線長度等於周長，用來隱藏線條 */
+    stroke-dasharray: 400; 
+    stroke-dashoffset: 400; 
+    transition: stroke-dashoffset 0.6s ease-in-out;
+    /* 滑鼠移開時立刻重置，不延遲 */
+    transition-delay: 0s;
+    /* 增加微光效果 */
+    filter: drop-shadow(0 0 6px rgba(255, 51, 51, 0.7));
+  }
+
+  /* 滑鼠懸停時，在延遲 0.4 秒後畫出紅色框線（等待卡片翻轉） */
+  .card-container:hover .red-frame {
+    stroke-dashoffset: 0;
+    transition-delay: 0.4s; 
+  }
+
+  /* 裝飾用的正面反光效果 */
+  .gloss {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0) 100%);
+    transform: skewX(-20deg);
+    transition: left 0.8s;
+  }
+
+  /* 翻轉時反光會劃過卡片 */
+  .card-container:hover .gloss {
+    left: 200%;
+  }
+</style>
+</head>
+<body>
+
+<div class="card-container">
+  <div class="card-inner">
+
+    <!-- 卡片正面 SVG -->
+    <div class="card-face card-front">
+      <div class="gloss"></div>
+      <svg viewBox="0 0 400 250" width="100%" height="100%">
+        <defs>
+          <linearGradient id="frontGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2c3e50" />
+            <stop offset="50%" stop-color="#1a252f" />
+            <stop offset="100%" stop-color="#0a0f14" />
+          </linearGradient>
+          <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d4af37" />
+            <stop offset="50%" stop-color="#fff8cc" />
+            <stop offset="100%" stop-color="#aa8022" />
+          </linearGradient>
+        </defs>
+        
+        <!-- 背景 -->
+        <rect width="400" height="250" fill="url(#frontGradient)" />
+
+        <!-- 幾何底紋 -->
+        <path d="M-50 250 L200 -50 L450 200 Z" fill="#ffffff" opacity="0.02" />
+        <path d="M250 300 L450 50 L500 250 Z" fill="#ffffff" opacity="0.03" />
+
+        <!-- Logo 與標題 -->
+        <circle cx="50" cy="45" r="16" fill="url(#gold)"/>
+        <circle cx="70" cy="45" r="16" fill="none" stroke="url(#gold)" stroke-width="2"/>
+        <text x="100" y="52" fill="url(#gold)" font-size="20" font-weight="bold" font-family="sans-serif" letter-spacing="2">PREMIUM</text>
+
+        <!-- 晶片圖示 -->
+        <rect x="40" y="100" width="55" height="42" rx="6" fill="url(#gold)" />
+        <path d="M 40 110 L 60 110 M 40 120 L 60 120 M 40 130 L 60 130 M 95 110 L 75 110 M 95 120 L 75 120 M 95 130 L 75 130" stroke="#000" stroke-width="1.5" opacity="0.4"/>
+        <path d="M 60 100 L 60 142 M 75 100 L 75 142 M 60 121 L 75 121" stroke="#000" stroke-width="1.5" opacity="0.4"/>
+
+        <!-- 感應支付圖示 -->
+        <path d="M 325 110 A 15 15 0 0 1 325 135 M 335 102 A 25 25 0 0 1 335 143 M 345 94 A 35 35 0 0 1 345 151 M 355 86 A 45 45 0 0 1 355 159" stroke="url(#gold)" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- 會員名稱與有效期限 -->
+        <text x="40" y="215" fill="#ffffff" font-size="18" font-family="monospace" letter-spacing="3" opacity="0.9">VIP MEMBER</text>
+        <text x="360" y="215" fill="#ffffff" font-size="14" font-family="monospace" text-anchor="end" opacity="0.5">VALID 12/28</text>
+      </svg>
+    </div>
+
+    <!-- 卡片背面 SVG -->
+    <div class="card-face card-back">
+      <svg viewBox="0 0 400 250" width="100%" height="100%">
+        <defs>
+          <linearGradient id="backGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2a2a2a" />
+            <stop offset="100%" stop-color="#111111" />
+          </linearGradient>
+        </defs>
+        
+        <!-- 背景 -->
+        <rect width="400" height="250" fill="url(#backGradient)" />
+
+        <!-- 黑色磁條 -->
+        <rect x="0" y="25" width="400" height="50" fill="#030303" />
+
+        <!-- 簽名欄 -->
+        <rect x="20" y="100" width="260" height="40" fill="#e0e0e0" rx="2" />
+        <!-- 簽名欄紋理線 -->
+        <path d="M 20 110 L 280 110 M 20 120 L 280 120 M 20 130 L 280 130" stroke="#cccccc" stroke-width="1" />
+        <text x="40" y="128" fill="#000080" font-family="cursive" font-size="22" opacity="0.8" transform="rotate(-3 40 128)">VIP User</text>
+
+        <!-- 安全碼 (CVV) -->
+        <rect x="290" y="105" width="45" height="30" fill="#ffffff" rx="3" />
+        <text x="312.5" y="125" fill="#000" font-family="monospace" font-size="15" text-anchor="middle" font-style="italic">810</text>
+
+        <text x="20" y="155" fill="#777777" font-size="10" font-family="sans-serif">Authorized Signature - Not Valid Unless Signed</text>
+
+        <!-- ============================================== -->
+        <!-- 會員編號區與紅色動畫框 -->
+        <!-- ============================================== -->
+        
+        <!-- 標籤文字 -->
+        <text x="200" y="195" fill="#999999" font-size="12" font-family="sans-serif" text-anchor="middle" letter-spacing="2">MEMBERSHIP NO.</text>
+
+        <!-- 六位數會員編號 -->
+        <text x="200" y="225" fill="#ffffff" font-size="26" font-family="monospace" font-weight="bold" text-anchor="middle" letter-spacing="6">114514</text>
+
+        <!-- 長方形紅色線條框框 (帶有動畫 class="red-frame") -->
+        <rect class="red-frame" x="120" y="197" width="160" height="36" rx="6" />
+
+      </svg>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
